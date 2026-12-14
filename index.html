@@ -1,0 +1,941 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf9f5">
+  <title>Patch a Cell — a toy simulator</title>
+  <meta name="description" content="A CS-first toy simulator. Explore DNA as a string, a circular patch file and the sensor it could encode.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <svg class="symbols" aria-hidden="true">
+    <defs>
+      <g id="helix" fill="none" stroke-linecap="round" stroke-width="2.8">
+        <path d="M5 5C2 23 32 13 29 31" stroke="#16354b"/>
+        <path d="M29 5C32 23 2 13 5 31" stroke="#00877e"/>
+        <path d="M10 7h14m-12 5h10M10 29h14m-12-5h10" stroke="#00877e" stroke-width="2"/>
+      </g>
+      <g id="clock"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></g>
+      <path id="down" d="M12 4v16m-7-7 7 7 7-7"/>
+      <path id="up" d="M12 20V4m7 7-7-7-7 7"/>
+      <path id="chevron" d="m6 9 6 6 6-6"/>
+      <path id="right" d="m9 5 7 7-7 7"/>
+      <path id="left" d="m15 5-7 7 7 7"/>
+      <path id="menu" d="M3 5h18M3 12h18M3 19h18"/>
+      <path id="close" d="M5 5l14 14m0-14L5 19"/>
+      <path id="expand" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>
+      <path id="play" fill="currentColor" stroke-width="1" d="M6 4Q6 2 8 3l12 8q1 1 0 2L8 21Q6 22 6 20Z"/>
+      <path id="pause" fill="currentColor" d="M6 4h3v16H6zm9 0h3v16h-3z"/>
+      <g id="book"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></g>
+      <g id="info"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.4"/></g>
+      <g id="loop-icon"><path d="M4 9a8.3 8.3 0 0 1 14-3l2 2m0-5v5h-5m5 7a8.3 8.3 0 0 1-14 3l-2-2m0 5v-5h5"/></g>
+      <path id="list" d="M9 5h12M9 12h12M9 19h12M3 5h1m-1 7h1m-1 7h1"/>
+      <g id="ring"><path d="M16 4a9 9 0 1 1-8 0M12 2v4m-2-2h4"/></g>
+      <g id="cell"><circle cx="12" cy="12" r="9"/><circle cx="10" cy="11" r="3"/><path d="M15 7v.5m0 8v.5"/></g>
+      <g id="target"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="1"/></g>
+      <path id="plot" d="M3 4v17h18M7 16v-5m5 5V6m5 10V9"/>
+      <path id="gate" d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5Zm-4 9 3 3 5-6"/>
+    </defs>
+  </svg>
+
+  <header class="masthead">
+    <div class="wrap topbar">
+      <a class="brand" href="#overview" aria-label="Helix Lab home">
+        <svg viewBox="0 0 34 36" aria-hidden="true"><use href="#helix"/></svg>Helix Lab
+      </a>
+      <button class="menu-button icon-button" aria-label="Sections" aria-controls="sections" aria-expanded="false">
+        <svg class="icon" aria-hidden="true"><use href="#menu"/></svg>
+      </button>
+      <nav id="sections" aria-label="Sections">
+        <a href="#overview" aria-current="location">Primer</a>
+        <a href="#match">Matching</a>
+        <a href="#anchors">Anchors</a>
+        <a href="#copy">Copy</a>
+        <a href="#sensor">Sensor</a>
+        <a href="#sizes">Scale</a>
+        <a href="#loop">Loop</a>
+        <a href="#experiment">Tests</a>
+        <a href="#models">Models</a>
+        <a href="#architecture">System</a>
+        <a class="sources-link" href="#glossary"><svg class="icon" aria-hidden="true"><use href="#book"/></svg>Glossary</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="wrap" id="overview" aria-labelledby="thesis">
+      <div class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="rule"></span> Interactive toy simulator</div>
+          <h1 id="thesis">Patch a <em>Cell</em></h1>
+          <p>DNA is a string. Matching letters are the search function. A circular DNA template is a patch file.</p>
+          <div class="primer">
+            <h2 class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#clock"/></svg>60-second primer</h2>
+            <dl>
+              <dt>Process</dt><dd>A <b>cell</b> runs inside a boundary, its <b>membrane</b>.</dd>
+              <dt>String</dt><dd><b>DNA</b> uses <code>{A, C, G, T}</code>. Each letter takes 2 bits.</dd>
+              <dt>Machine</dt><dd>A <b>protein</b> folds into shape from DNA instructions.</dd>
+              <dt>Sensor</dt><dd>A <b>receptor</b> is a protein that detects a match at the surface.</dd>
+            </dl>
+          </div>
+          <div class="hero-actions">
+            <a class="button primary" href="#match">Start matching <svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+            <button id="watch" class="button"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>Play animation</button>
+          </div>
+        </div>
+
+        <figure class="card hero-figure process">
+          <button type="button" class="icon-button expand" aria-label="Expand cell diagram" aria-haspopup="dialog">
+            <svg class="icon" aria-hidden="true"><use href="#expand"/></svg>
+          </button>
+          <svg class="recognition" viewBox="0 0 640 422" role="img" aria-labelledby="process-title process-desc">
+            <title id="process-title">A cell as a programmable process</title>
+            <desc id="process-desc">A patch file points to the DNA string inside the cell. The membrane surrounds the cell, with a folded protein inside and a receptor sticking up at the edge.</desc>
+            <defs>
+              <pattern id="dots" width="17" height="17" patternUnits="userSpaceOnUse">
+                <circle cx="2" cy="2" r="1" fill="#d9e3df"/>
+              </pattern>
+              <radialGradient id="plasma" cx=".35" cy=".35" r=".69">
+                <stop stop-color="#f8fffb"/><stop offset=".58" stop-color="#cef3eb"/><stop offset=".88" stop-color="#a1e2d7"/><stop offset="1" stop-color="#6acbbd"/>
+              </radialGradient>
+              <radialGradient id="storage" cx=".35" cy=".3" r=".7">
+                <stop stop-color="#f6fffe"/><stop offset=".68" stop-color="#d0eaea"/><stop offset="1" stop-color="#a5d6d6"/>
+              </radialGradient>
+              <linearGradient id="fold" x2=".35" y2="1">
+                <stop stop-color="#ffbb91"/><stop offset="1" stop-color="#e86a56"/>
+              </linearGradient>
+              <linearGradient id="strand" x2="0" y2="1">
+                <stop stop-color="#41c8b3"/><stop offset="1" stop-color="#007b76"/>
+              </linearGradient>
+              <pattern id="grain" width="72" height="58" patternUnits="userSpaceOnUse">
+                <g fill="#007c73" opacity=".22">
+                  <circle cx="7" cy="12" r="2"/><circle cx="34" cy="18" r="3.5"/>
+                  <circle cx="58" cy="30" r="1.5"/><circle cx="15" cy="35" r="1.8"/>
+                  <circle cx="39" cy="53" r="1.5"/><circle cx="62" cy="3" r="1.2"/>
+                  <circle cx="31" cy="37" r=".9"/><circle cx="32" cy="39" r="1.1"/>
+                </g>
+              </pattern>
+              <g id="ribbon">
+                <path d="M-78-11C-47-58-30 47 0 9S44-37 78 7" fill="none" stroke="#178783" stroke-width="10"/>
+                <path d="M-78 10C-43 50-26-47 0-9S46 36 78-8" fill="none" stroke="#1b6384" stroke-width="10"/>
+                <path d="M-78-11C-47-58-30 47 0 9S44-37 78 7" fill="none" stroke="url(#strand)" stroke-width="8"/>
+                <path d="M-78 10C-43 50-26-47 0-9S46 36 78-8" fill="none" stroke="#326e98" stroke-width="7"/>
+                <path d="M-57-22C-44-19-36 6-24 15M26-16C39-24 49-21 62-11" stroke="#0fa593" fill="none" stroke-width="9"/>
+                <path d="M-76-11q8-11 13-9m-11 31q9 9 18 2m25-23q10-12 17-9m20 16q17 24 34 19" stroke="#fff" stroke-width="2.2" fill="none" opacity=".55"/>
+              </g>
+              <g id="machine" stroke-linejoin="round" fill="none" stroke-linecap="round">
+                <path d="M-15-7C-39-21-26 17-16 13S-24-20-4-19 4 25-6 18 19-28 25-8 12 13 9 5 25-5 29 9" stroke="#c95d49" stroke-width="11"/>
+                <path d="M-15-7C-39-21-26 17-16 13S-24-20-4-19 4 25-6 18 19-28 25-8 12 13 9 5 25-5 29 9" stroke="url(#fold)" stroke-width="8"/>
+                <path d="M-23-9q-5 5 0 12m13-17q3-6 7-3M8-7q13-14 16-3" stroke="#ffe0bd" stroke-width="2.4"/>
+              </g>
+              <g id="bubble" fill="#f3fffe" stroke="#319b91">
+                <circle r="8" opacity=".52"/><path d="M-5 0Q-5-5 0-5" fill="none" stroke-width="1.5" opacity=".55"/>
+              </g>
+              <g id="process-art">
+                <rect width="640" height="422" fill="#fffefb"/>
+                <rect width="640" height="422" fill="url(#dots)" opacity=".74"/>
+                <g transform="translate(331 218)">
+                  <circle r="187" fill="none" stroke="#abcac6" stroke-dasharray="3 7"/>
+                  <circle cy="5" r="172" fill="#8ebeb6" opacity=".15"/>
+                  <circle r="166" fill="url(#plasma)" stroke="#57bdae" stroke-width="11"/>
+                  <circle r="166" fill="none" stroke="#c2f4e4" stroke-width="8" stroke-dasharray="2 3.25"/>
+                  <circle r="172" stroke="#167f79" stroke-width="6.8" stroke-linecap="round" stroke-dasharray=".1 10.37" fill="none"/>
+                  <circle r="160" stroke="#118c85" stroke-width="6.5" stroke-linecap="round" stroke-dasharray=".1 9.66" fill="url(#grain)"/>
+                  <circle r="153" fill="none" stroke="white" opacity=".65" stroke-width="2"/>
+                  <path d="M-132-59A144 144 0 0 1 43-137M119-81q18 29 20 48" stroke="white" stroke-width="6" stroke-linecap="round" opacity=".63" fill="none"/>
+                  <g transform="translate(-25 -4)">
+                    <circle r="99" fill="url(#storage)" stroke="#78b8b5" stroke-width="2"/>
+                    <circle r="94" fill="url(#grain)" stroke="white" stroke-width="3" stroke-dasharray="6 6" opacity=".67"/>
+                    <path d="M-82-23A85 85 0 0 1-24-82" fill="none" stroke="white" stroke-width="6" opacity=".69" stroke-linecap="round"/>
+                    <g transform="rotate(-37) scale(1.11)" stroke-linecap="round">
+                      <path d="M-76-11v20m9-28v35m9-37v35m9-28v19m11-7v-1m9-10v20m9-29v36m10-33v35M0-10v18m18-18v21m10-29v37m10-39v39m10-37v32m10-27v21m12-8v-4" stroke="#668e9d" stroke-width="3.5"/>
+                      <use href="#ribbon"/>
+                    </g>
+                  </g>
+                  <use href="#machine" transform="translate(109 -15) rotate(63) scale(.83)"/>
+                  <use href="#machine" transform="translate(-50 118) rotate(21) scale(.68)"/>
+                  <g fill="none" stroke="#198e88" stroke-linecap="round" stroke-width="5" opacity=".37">
+                    <path d="M62 64q23 1 38-17M57 76q32 1 51-23M62 88q37-2 51-22M73 99q26-5 34-17"/>
+                    <path d="M-9-125q30-11 56 11m-44-3q19-7 39 10m-29 1q8-3 15 3"/>
+                  </g>
+                  <use href="#bubble" x="48" y="106"/><use href="#bubble" x="94" y="27"/>
+                  <use href="#bubble" x="-91" y="-99"/><use href="#bubble" x="-104" y="80"/>
+                  <use href="#bubble" transform="translate(30 132) scale(.6)"/>
+                  <use href="#bubble" transform="translate(75 -59) scale(.6)"/>
+                  <use href="#bubble" transform="translate(-55 -125) scale(.7)"/>
+                  <g transform="rotate(34) translate(0 -163)" stroke-linecap="round">
+                    <path d="M-4 23v-35l-18-29M5 22v-35l18-29" stroke="#11516a" stroke-width="10" fill="none"/>
+                    <path d="M-4 21v-35l-18-26M5 21v-35l18-26" stroke="#2f86ab" stroke-width="6" fill="none"/>
+                    <g stroke="#0e5977" stroke-width="1.8">
+                      <rect x="-18" y="-58" width="17" height="42" rx="8.5" fill="#50bda9" transform="rotate(-27 -4 -10)"/>
+                      <rect x="1" y="-58" width="17" height="42" rx="8.5" fill="#4a9bcc" transform="rotate(27 4 -10)"/>
+                    </g>
+                    <path d="M-25-47l7 13m41-13-7 13" stroke="white" stroke-width="3" opacity=".6"/>
+                  </g>
+                </g>
+                <g transform="translate(88 172)" fill="none">
+                  <circle r="49" stroke="#c5dbd6" stroke-dasharray="3 5"/>
+                  <circle r="37" stroke="#e9b039" stroke-width="9"/>
+                  <path d="M-34-15A37 37 0 0 1 34 15" stroke="#18877d" stroke-width="10"/>
+                  <path d="M-34-15A37 37 0 0 0 6 36" stroke="#326e98" stroke-width="10"/>
+                  <circle r="37" stroke="#fff7eb" opacity=".72" stroke-dasharray="1 6" stroke-width="7"/>
+                  <path d="M-9 0H9M0-9V9" stroke="#00796f" stroke-width="3" stroke-linecap="round"/>
+                  <path d="M47 0Q114-3 159 27" stroke="#126d6b" stroke-width="2.4" stroke-dasharray="5 5"/>
+                  <path d="m148 11 15 18-23-3 10-5Z" fill="#126d6b"/>
+                </g>
+                <g fill="none" stroke="#496a75" stroke-width="1.3">
+                  <path d="M88 94v25M303 234l-56 68H107M447 55h55M461 209l36-26h20M458 333h55"/>
+                </g>
+                <g fill="#204554">
+                  <circle cx="88" cy="119" r="3.2"/><circle cx="303" cy="234" r="3.2"/>
+                  <circle cx="447" cy="55" r="3.2"/><circle cx="461" cy="209" r="3.2"/><circle cx="458" cy="333" r="3.2"/>
+                </g>
+                <g class="diagram-type">
+                  <text x="88" y="62" text-anchor="middle">Patch file</text><text x="35" y="306">String</text>
+                  <text x="512" y="60">Sensor</text><text x="527" y="188">Machine</text><text x="523" y="338">Boundary</text>
+                </g>
+                <g fill="#456173" font-size="16">
+                  <text x="88" y="83" text-anchor="middle">circular DNA</text><text x="35" y="327">DNA</text>
+                  <text x="512" y="81">receptor</text><text x="527" y="209">protein</text><text x="523" y="359">membrane</text>
+                </g>
+              </g>
+            </defs>
+            <use href="#process-art"/>
+          </svg>
+          <figcaption>
+            <details>
+              <summary><span class="tag">Fig. 00</span><span>Can we give a cell a sensor that recognizes a particular badge?</span></summary>
+              <p>Text view: a circular patch points to a DNA string inside the boundary of a cell. A folded machine sits inside; a sensor sits on the edge. The drawing shows roles, not real sizes or a delivery route.</p>
+            </details>
+          </figcaption>
+        </figure>
+      </div>
+      <aside class="notice">
+        <svg class="icon" aria-hidden="true"><use href="#info"/></svg>
+        <p><strong>Educational toy model.</strong> Synthetic strings and invented results. No scientific models run, no wet lab, no medical claims.</p>
+      </aside>
+    </section>
+
+    <dialog aria-label="Expanded diagram">
+      <button class="icon-button expand" aria-label="Close diagram" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
+      <svg class="recognition" role="img"></svg>
+    </dialog>
+
+    <section class="wrap chapter" id="match" aria-labelledby="match-title">
+      <div class="section-title">
+        <h2 id="match-title"><span>01</span>Match the letters</h2>
+        <p>DNA finds DNA by matching letters. A letter is a <b>base</b>; a string of them is a <b>strand</b>. Its partner string is the <b>complement</b>, computed by one rule: A ↔ T and G ↔ C.</p>
+      </div>
+      <p class="fine rule-guide">Two matching letters make a <b>base pair</b>. They stick through weak links called <b>hydrogen bonds</b> (H-bonds). The 5′ and 3′ labels mark opposite ends: the two strings run in opposite directions.</p>
+      <div id="predict-match"></div>
+      <div class="card pairing-card">
+        <div class="sequence-controls">
+          <div class="spread">
+            <label for="sequence">Your DNA string</label><span id="count" class="mono"></span>
+          </div>
+          <input id="sequence" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                 value="ATCGATGCTAGC" aria-describedby="hint error">
+          <small id="hint">Use 6–24 letters: A, C, G or T.</small>
+          <p role="alert" id="error" class="error"></p>
+          <div class="eyebrow muted">Try a preset</div>
+          <div id="presets" class="preset-grid">
+            <button data-word="ATCGATGCTAGC">Balanced</button>
+            <button data-word="GCCGGTGCGCGC">GC-rich</button>
+            <button data-word="ATATTAATACAT">AT-rich</button>
+            <button data-word="ATCGATGCTAGC" data-miss="true">One mismatch</button>
+          </div>
+        </div>
+        <div class="pairing-output">
+          <div class="spread">
+            <h3>Matching rule · complement</h3>
+            <div class="status" id="pair-status"></div>
+          </div>
+          <div id="strands" role="img"></div>
+          <div id="pair-stats" class="stats" aria-live="polite"></div>
+          <div class="pairs" aria-label="Base pairing key">
+            <div class="pair"><span class="base a">A</span><i class="bonds two"></i><span class="base t">T</span><span>2 H-bonds</span></div>
+            <div class="pair"><span class="base g">G</span><i class="bonds three"></i><span class="base c">C</span><span>3 H-bonds</span></div>
+          </div>
+          <small>Toy stability = bond count ÷ maximum (3 per pair). A broken pair counts as zero. GC% counts G and C in your string. Real stability is more complex; this is not a prediction of when the strands separate.</small>
+        </div>
+      </div>
+
+    </section>
+
+    <section class="wrap chapter" id="anchors" aria-labelledby="anchor-title">
+      <div class="section-title">
+        <h2 id="anchor-title"><span>02</span>Find the edit site</h2>
+        <p>Think of a patch with two context lines. The stored code is the <b>genome</b>. Here we zoom in on one file, a DNA package called a <b>chromosome</b>. The strings on either side of the edit point are its <b>flanks</b>.</p>
+      </div>
+      <div class="grid docking">
+        <article class="card pad homology">
+          <h3>A patch file with two anchors</h3>
+          <p>Our read-only circular buffer is one closed DNA strand: <b>circular single-stranded DNA</b> (cssDNA). Its prefix and suffix anchors are called <b>homology arms</b>.</p>
+          <svg id="arms" class="drawing" viewBox="0 0 450 284" role="img" aria-label="Left and right arms of a circular template match flanks of a chromosome.">
+            <g font-size="15" font-weight="bold" text-anchor="middle">
+              <path d="M56 42h136m66 0h136" fill="none" stroke="#79919d" stroke-width="24" stroke-linecap="round"/>
+              <path d="M56 42h136" stroke="#168b80" stroke-width="24" stroke-linecap="round"/>
+              <path d="M258 42h136" stroke="#347ca7" stroke-width="24" stroke-linecap="round"/>
+              <path d="M56 42h136m66 0h136" stroke="#fff" opacity=".8" stroke-dasharray="2 10" stroke-width="14"/>
+              <path d="m225 28-5 13h10l-5 14" stroke="#bf493d" stroke-width="3" fill="none"/>
+              <text x="116" y="17">Left flank</text><text x="334" y="17">Right flank</text>
+              <text x="225" y="17" fill="#ae4434">Cut site</text>
+              <path d="M101 61l62 57m-3-57 26 36" stroke="#18897e" class="guides"/>
+              <path d="M349 61l-62 57m3-57-26 36" stroke="#347ca7" class="guides"/>
+              <circle cx="225" cy="162" r="77" fill="#fffdf8" stroke="#cedcda" stroke-width="14"/>
+              <g fill="none" stroke-width="15">
+                <path d="M162 206A77 77 0 0 1 217 85.4" stroke="#168b80"/>
+                <path d="M233 85.4A77 77 0 0 1 288 206" stroke="#347ca7"/>
+                <path d="M284 212A77 77 0 0 1 166 212" stroke="#eca02d"/>
+              </g>
+              <path d="M110 161h25m180 0h-25M225 250v9" fill="none" stroke="#83949b"/>
+              <text x="69" y="166" fill="#066f64">Left arm</text>
+              <text x="365" y="166" fill="#24638b">Right arm</text>
+              <text x="225" y="277" fill="#8f5706">New instruction</text>
+              <text x="225" y="139" font-size="14">cssDNA</text>
+              <text id="arm-score" x="225" y="174" font-size="29"></text>
+              <text x="225" y="193" font-size="14">match</text>
+              <g id="miss-mark">
+                <circle cx="132" cy="90" r="12" fill="#fff1ea" stroke="#b84237"/>
+                <path d="m127 85 10 10m0-10-10 10" stroke-width="2.5" stroke="#b84237"/>
+              </g>
+            </g>
+          </svg>
+          <small>In the toy, DNA “searches” by chemistry. The arms pair with exposed letters on the flanks, not with a filename or an address.</small>
+        </article>
+        <article class="card pad patcher">
+          <div class="spread">
+            <h3>Try the patch</h3><span class="tag">Toy model</span>
+          </div>
+          <p>Change an anchor. The inserted code is a function, called a <b>gene</b>, with instructions for a new sensor.</p>
+          <div class="patch-view">
+            <div class="eyebrow muted">Genome string</div>
+            <div class="patch-row mono"><span>ATCGAT</span><span class="cut">cut</span><span>GCTAGC</span></div>
+            <div class="patch-row mono" id="lights" aria-hidden="true"></div>
+            <div class="patch-row">
+              <input aria-label="Left anchor" id="prefix" maxlength="6" value="TAGCTA" type="text" spellcheck="false" autocomplete="off">
+              <b>+ gene</b>
+              <input aria-label="Right anchor" id="suffix" maxlength="6" value="CGATCG" type="text" spellcheck="false" autocomplete="off">
+            </div>
+            <div class="patch-row patch-labels"><label for="prefix">Left anchor</label><span>Patch</span><label for="suffix">Right anchor</label></div>
+          </div>
+          <label class="switch-label"><input type="checkbox" id="mismatch" role="switch">Use a wrong anchor</label>
+          <small id="arm-note">Six letters per anchor. Switch off to restore both matches.</small>
+          <div id="patch-result" aria-live="polite"></div>
+          <small>Toy rule: all 12 positions must pair. The circle has no true start or end; we read it here from the left anchor. Real repair is not an exact-match function.</small>
+        </article>
+      </div>
+    </section>
+
+    <section class="wrap chapter" id="copy" aria-labelledby="copy-title">
+      <div class="section-title">
+        <h2 id="copy-title"><span>03</span>Apply the circular patch</h2>
+        <p>Our process is a <b>T cell</b>, a cell that patrols for threats. Its target is a <b>cancer cell</b>, a cell that grows out of control. A targeted edit tool, <b>CRISPR</b>, makes a break at the chosen point. Applying a patch by copying from matching DNA is a form of <b>homology-directed repair</b> (HDR).</p>
+      </div>
+      <article class="card pad player" id="animation" aria-label="Animated mechanism">
+        <div class="spread">
+          <h3>From cut to recognition</h3>
+          <span class="tag" id="step-number"></span>
+        </div>
+        <div class="grid frames">
+          <div class="film">
+          <div class="stage-art">
+            <svg id="scene" viewBox="0 0 530 188" role="img"></svg>
+          </div>
+          <div class="transport">
+            <button class="button primary compact" id="playback"><svg class="icon" aria-hidden="true"><use href="#play"/></svg><span>Play</span></button>
+            <button class="icon-button" id="prev" aria-label="Previous step"><svg class="icon" aria-hidden="true"><use href="#left"/></svg></button>
+            <div id="step-buttons" role="group" aria-label="Jump to step"></div>
+            <button class="icon-button" id="next" aria-label="Next step"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
+          </div>
+          </div>
+          <div class="narration">
+            <div id="story" aria-live="polite" aria-atomic="true"></div>
+            <button hidden id="restore" class="button compact">Restore matching anchors</button>
+            <small><b>Toy model:</b> the loop need not open in this story. This is one possible mechanism, not a proven sequence. Exactly what happens to cssDNA in T cells is still being investigated.</small>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="wrap chapter" id="sensor" aria-labelledby="sensor-title">
+      <div class="section-title">
+        <h2 id="sensor-title"><span>04</span>Listen for the right badge</h2>
+        <p>The edited function tells the T cell to build a surface sensor. That sensor checks a badge on the cancer cell. This match depends on shape and chemistry, not DNA letters.</p>
+      </div>
+      <div class="grid sensor-grid">
+        <article class="card pad">
+          <h3>From sensor to event handler</h3>
+          <dl class="sensor-defs">
+            <dt>Badge</dt><dd>A display holder, <b>MHC class I</b>, shows a small protein fragment called a <b>peptide</b>. Together they form the token.</dd>
+            <dt>Matcher</dt><dd>The <b>T-cell receptor</b> (TCR) has two parts, alpha (α) and beta (β). Their changing ends, the <b>hypervariable tips</b>, touch both holder and fragment. The fixed bases are the <b>constant stalks</b>.</dd>
+            <dt>Handler</dt><dd><b>CD3</b> is a protein group that passes a match signal into the cell. Its parts are called epsilon (ε), delta (δ), gamma (γ) and zeta (ζ).</dd>
+          </dl>
+          <div class="segments" role="group" aria-label="Badge displayed">
+            <button aria-pressed="true">Matching badge</button><button aria-pressed="false">Wrong badge</button>
+          </div>
+          <p id="event" aria-live="polite"></p>
+          <small>Toy model: a match triggers killing, meaning the target cell dies. Real recognition alone does not guarantee that outcome.</small>
+        </article>
+        <figure class="card hero-figure sensor-figure">
+          <button type="button" class="icon-button expand" aria-label="Expand recognition diagram" aria-haspopup="dialog">
+            <svg class="icon" aria-hidden="true"><use href="#expand"/></svg>
+          </button>
+          <svg class="recognition" viewBox="0 0 640 410" role="img" aria-labelledby="diagram-title diagram-desc">
+            <title id="diagram-title">A T cell recognizes a cancer cell</title>
+            <desc id="diagram-desc">Above, MHC class I presents a peptide to the tips of the alpha and beta chains of a T-cell receptor. Below, CD3 proteins carry the signal into the T cell.</desc>
+            <defs>
+              <linearGradient id="top-fill" x2="0" y2="1">
+                <stop stop-color="#fce2d8"/><stop offset="1" stop-color="#fff3eb"/>
+              </linearGradient>
+              <linearGradient id="bottom-fill" x2="0" y2="1">
+                <stop stop-color="#e6f7f2"/><stop offset="1" stop-color="#ceece7"/>
+              </linearGradient>
+              <linearGradient id="coral" x2=".65" y2="1">
+                <stop stop-color="#ffbf9d"/><stop offset=".58" stop-color="#fa927b"/><stop offset="1" stop-color="#ef7765"/>
+              </linearGradient>
+              <linearGradient id="rose" x2=".8" y2="1">
+                <stop stop-color="#fca28b"/><stop offset="1" stop-color="#da5a55"/>
+              </linearGradient>
+              <linearGradient id="green" x2=".75" y2="1">
+                <stop stop-color="#7ad9c9"/><stop offset=".62" stop-color="#30b6a8"/><stop offset="1" stop-color="#12968d"/>
+              </linearGradient>
+              <linearGradient id="blue" x2=".7" y2="1">
+                <stop stop-color="#6ac8dd"/><stop offset=".65" stop-color="#409ec3"/><stop offset="1" stop-color="#3283ae"/>
+              </linearGradient>
+              <linearGradient id="lilac" x2=".4" y2="1">
+                <stop stop-color="#c1b6e4"/><stop offset="1" stop-color="#9180bf"/>
+              </linearGradient>
+              <pattern id="micro" width="17" height="17" patternUnits="userSpaceOnUse">
+                <circle cx="1" cy="1" r=".75" fill="#cad6d6"/>
+              </pattern>
+              <g id="bilayer" fill="none" stroke="currentColor">
+                <path d="M-12 45Q320 98 652 45" stroke-width="15" stroke-dasharray="1.5 11.5"/>
+                <path d="M-9 45Q320 98 655 45" stroke-width="15" stroke-dasharray="1.5 11.5"/>
+                <g stroke-width="9.5" stroke-dasharray=".1 12.9" stroke-linecap="round">
+                  <path d="M-10 33Q320 86 650 33"/><path d="M-10 57Q320 110 650 57"/>
+                </g>
+              </g>
+              <g id="flecks" fill="currentColor">
+                <circle cx="25" cy="15" r="4"/><circle cx="63" cy="34" r="2"/><circle cx="103" cy="21" r="6"/>
+                <circle cx="123" cy="27" r="2"/><circle cx="164" cy="8" r="3"/><circle cx="172" cy="37" r="4"/>
+                <circle cx="198" cy="13" r="2"/><circle cx="241" cy="36" r="6"/><circle cx="294" cy="13" r="4"/>
+                <path d="M110 10q8-11 20-6t19 0m47 32q6-10 13-7t12-3M35 21q10-6 14 2t13 1" stroke="currentColor" stroke-width="3" fill="none"/>
+              </g>
+              <g id="cell-borders">
+                <path d="M0 0h640v46Q320 97 0 46Z" fill="url(#top-fill)"/>
+                <g color="#ed907d" opacity=".22">
+                  <use href="#flecks" x="158"/><use href="#flecks" x="356" y="-6"/>
+                </g>
+                <path d="M0 0h640v46Q320 97 0 46Z" transform="translate(0 410) scale(1 -1)" fill="url(#bottom-fill)"/>
+                <g color="#38a797" opacity=".2" transform="translate(0 410) scale(1 -1)">
+                  <use href="#flecks" x="81"/><use href="#flecks" x="335"/>
+                </g>
+                <path d="M-10 45Q320 98 650 45" fill="none" stroke="#ffded0" stroke-width="23"/>
+                <use href="#bilayer" color="#f49a83"/>
+                <g transform="translate(0 410) scale(1 -1)">
+                  <path d="M-10 45Q320 98 650 45" fill="none" stroke="#c1ede4" stroke-width="23"/>
+                  <use href="#bilayer" color="#4db7aa"/>
+                </g>
+              </g>
+              <g id="mhc" stroke="#c65b50" stroke-width="1.7" stroke-linejoin="round">
+                <path d="M301 42q11 6 9 22l1 28m-3 15 8 27" stroke="#d36054" stroke-width="6" fill="none" stroke-linecap="round"/>
+                <rect x="302" y="52" width="16" height="41" rx="8" fill="url(#rose)"/>
+                <rect x="278" y="89" width="55" height="39" rx="17" transform="rotate(32 305 108)" fill="url(#coral)"/>
+                <rect x="323" y="94" width="48" height="35" rx="15" transform="rotate(-36 347 111)" fill="#ffb59d"/>
+                <path d="M269 174q-17 1-20-15-3-15 17-22 47-18 104-2 23 7 21 24-2 16-21 15l-18-8q-31-13-64 1Z" fill="url(#rose)"/>
+                <path d="M250 162q-6-10 3-20 37-30 129-5 17 6 9 24-6 12-19 4-40-22-99 1-16 7-23-4Z" fill="url(#coral)"/>
+                <path d="M258 150q8-15 56-15m-27-36q6-9 14-4m28 19q1-6 12-12" stroke="#ffdfc5" stroke-width="4" fill="none" stroke-linecap="round"/>
+                <path d="M257 167q15 9 34 0 31-16 57-3 22 12 35 3" stroke="#b94d44" stroke-width="4" fill="none"/>
+              </g>
+              <g id="peptide" fill="#ffb839" stroke="#cf760f" stroke-width="1.7">
+                <path d="M263 178q31-13 57-1t57-1" fill="none" stroke-width="6"/>
+                <circle cx="266" cy="177" r="7"/><circle cx="279" cy="174" r="7"/><circle cx="292" cy="171" r="7"/>
+                <circle cx="306" cy="173" r="7.5"/><circle cx="320" cy="177" r="7.5"/><circle cx="334" cy="180" r="7"/>
+                <circle cx="348" cy="179" r="7.5"/><circle cx="362" cy="175" r="7"/><circle cx="375" cy="176" r="7"/>
+                <path d="m264 174 2-1m11-2 2-1m12-2 2-1m11 2.5 2-1m12 5 2-1m12 4 2-1m12 1 2-1m12-3 2-1m11 2 2-1" fill="none" stroke="#fff1b1" stroke-width="3" stroke-linecap="round"/>
+              </g>
+              <g id="cd3-pair" stroke="#7963a9" stroke-width="1.6" stroke-linecap="round">
+                <path d="M243 290q16 5 22 34v35q3 10-8 17t-4 20m4-99 21 29v34q0 11-8 15" fill="none" stroke-width="3.5"/>
+                <rect x="258" y="320" width="12" height="39" rx="6" fill="url(#lilac)"/>
+                <rect x="272" y="320" width="12" height="39" rx="6" fill="url(#lilac)"/>
+                <rect x="218" y="250" width="26" height="51" rx="13" transform="rotate(-27 231 275)" fill="url(#lilac)"/>
+                <rect x="246" y="254" width="24" height="51" rx="12" transform="rotate(-22 258 280)" fill="#c6b8eb"/>
+                <path d="M217 265q-1-6 4-8m25 11q-1-6 5-8" stroke="#eee9ff" stroke-width="2.8" fill="none"/>
+              </g>
+              <g id="receptor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <g fill="none" stroke-width="5">
+                  <path d="M293 228l12 94v39q0 6 5 10" stroke="#158d85"/>
+                  <path d="M348 228l-12 94v38q0 7-5 10" stroke="#317ca6"/>
+                  <path d="M292 318v47q0 10 11 15t-1 19m46-81v44q0 10-10 17t1 21" stroke="#8672b6" stroke-width="4"/>
+                </g>
+                <g fill="url(#green)" stroke="#0a887f">
+                  <rect x="300" y="318" width="13" height="44" rx="6.5"/>
+                  <rect x="279" y="249" width="39" height="61" rx="18" transform="rotate(-9 299 279)"/>
+                  <path d="M268 198q-6-15 5-16 7-1 10 12 2-18 11-16 7 0 6 15 9-12 15-6 5 5-1 14l2 22q2 20-15 24-19 6-26-12l-13-23q-8-10 6-14Z"/>
+                </g>
+                <g fill="url(#blue)" stroke="#236e99">
+                  <rect x="328" y="318" width="13" height="44" rx="6.5"/>
+                  <rect x="323" y="249" width="39" height="61" rx="18" transform="rotate(9 343 279)"/>
+                  <path d="M327 202q-7-14-1-17 8-4 14 12 1-13 9-12 6 0 6 12 8-19 16-15 8 4 0 18 12 1 7 12l-13 23q-8 18-25 12-18-5-16-22Z"/>
+                </g>
+                <path d="M270 207l10 20m7 41q-2-9 8-11m37-49-2 16m1 42q2-9 11-9" fill="none" stroke="white" opacity=".58" stroke-width="4"/>
+                <path d="M313 297h15" stroke="#426879" stroke-width="3" stroke-dasharray="2 4"/>
+                <use href="#cd3-pair"/><use href="#cd3-pair" transform="translate(640 0) scale(-1 1)"/>
+                <g font-size="25" font-weight="bold" fill="#fff" text-anchor="middle">
+                  <text x="294" y="228">α</text><text x="346" y="228">β</text>
+                </g>
+                <g fill="#382966" font-size="17" font-weight="bold" text-anchor="middle">
+                  <text x="231" y="280">δ</text><text x="258" y="285">ε</text>
+                  <text x="382" y="285">ε</text><text x="409" y="280">γ</text>
+                  <text x="285" y="383">ζ</text><text x="355" y="383">ζ</text>
+                </g>
+              </g>
+              <g id="contact">
+                <use href="#cell-borders"/><use href="#mhc"/><use href="#peptide"/><use href="#receptor"/>
+                <path d="m239 175 9 3m-12 13 11-2m-1 15 8-8m147-21-9 3m12 13-11-2m1 15-8-8" stroke="#eda735" stroke-width="3" stroke-linecap="round"/>
+              </g>
+              <g id="recognition-art">
+                <rect width="640" height="410" fill="#fffefb"/>
+                <rect width="640" height="410" fill="url(#micro)" opacity=".55"/>
+                <use href="#contact"/>
+                <g stroke="#667b88" stroke-width="1.25" fill="none" stroke-linejoin="round">
+                  <path d="M153 128h57l34 19M183 209h41l33-24M154 275h57"/>
+                  <path d="M388 177l44-30h24M380 222h76M367 279h89"/>
+                </g>
+                <g fill="#405868">
+                  <circle cx="244" cy="147" r="3.2"/><circle cx="257" cy="185" r="3.2"/><circle cx="211" cy="275" r="3.2"/>
+                  <circle cx="388" cy="177" r="3.2"/><circle cx="380" cy="222" r="3.2"/><circle cx="367" cy="279" r="3.2"/>
+                </g>
+                <g class="diagram-type">
+                  <text x="32" y="133">Badge holder</text><text x="32" y="153" font-size="15" fill="#70504a">MHC class I</text>
+                  <text x="32" y="214">Matcher tips</text><text x="32" y="234" font-size="15" fill="#456173">hypervariable tips</text>
+                  <text x="32" y="280">Handler · CD3</text>
+                  <text x="32" y="301" font-size="15" fill="#65558c">ε, δ, γ, ζ signaling</text>
+                  <text x="468" y="152">Token · peptide</text>
+                  <text x="468" y="227">Matcher · TCR α / β</text>
+                  <text x="468" y="284">Fixed bases</text><text x="468" y="305" font-size="15" fill="#456173">constant stalks</text>
+                </g>
+                <g class="cell-type">
+                  <circle cx="35" cy="26" r="5" fill="#e77161"/><text x="49" y="32" fill="#983e36">Cancer cell</text>
+                  <circle cx="35" cy="385" r="5" fill="#07857c"/><text x="49" y="391" fill="#00685f">T cell</text>
+                </g>
+              </g>
+            </defs>
+            <use href="#recognition-art"/>
+          </svg>
+          <figcaption>
+            <details>
+              <summary aria-label="Recognition: many weak contacts add up. Toggle text version">
+                <span class="tag">Fig. 04</span>
+                <span>Recognition is shape + chemistry. Many weak contacts add up.</span>
+              </summary>
+              <p>A cancer cell displays a peptide in the groove of MHC class I. On the T cell, the variable tips of a T-cell receptor (TCR) touch both. Its constant stalks connect to the membrane, where CD3 proteins help carry the signal inside. This is a protein interaction, not DNA base pairing.</p>
+            </details>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="wrap chapter" id="sizes" aria-labelledby="sizes-title">
+      <div class="section-title">
+        <h2 id="sizes-title"><span>05</span>Right sizes</h2>
+        <p>Readable diagrams lie about size. Toggle to see how much. A molecule is a tiny unit of matter, like a DNA string or a protein. A thousand nanometers (nm) make a micrometer (µm); a thousand µm make a millimeter (mm).</p>
+      </div>
+      <div class="grid sizes-grid">
+        <article class="card pad">
+          <div class="spread">
+            <h3>Size ladder</h3>
+            <div class="segments" role="group" aria-label="Size comparison scale">
+              <button id="log" aria-pressed="true">Readable</button>
+              <button id="linear" aria-pressed="false">True relative</button>
+            </div>
+          </div>
+          <p class="fine">Two paired DNA strands twist into a ladder, the <b>helix</b>. Rise is the step between rungs. Protein letters are <b>amino acids</b> (aa). A <b>ribosome</b> builds proteins; a <b>virus</b> needs a host cell to copy itself.</p>
+          <p id="scale-note" aria-live="polite"></p>
+          <table class="ladder">
+            <thead><tr><th>Object</th><th>Typical size</th><th id="axis"></th></tr></thead>
+            <tbody id="sizes-body"></tbody>
+          </table>
+          <small>Approximate sizes; bars use midpoints for ranges. For the peptide in the MHC-I groove, amino acids (aa) are a count, not a length.</small>
+        </article>
+        <article class="card pad construct">
+          <h3>Unroll the circle</h3>
+          <p>Treat the patch as a data object, a <b>construct</b>. Trace its entire string for its <b>contour length</b>. Count 1,000 bases per kilobase (kb); bp means base pairs.</p>
+          <label class="slider">Construct length <output for="kb"></output>
+            <input id="kb" type="range" min="1" max="10" value="4">
+          </label>
+          <div class="inset">
+            <div class="eyebrow muted">Contour length</div>
+            <strong id="contour" class="number"></strong>
+            <svg id="contour-plot" viewBox="0 0 354 112" role="img"></svg>
+            <div id="compared" aria-live="polite"></div>
+          </div>
+          <p class="fine">Assume 0.34–0.60 nm per base × 1,000 bases per kb. A flexible single strand can fold back on itself. Its contour is not its diameter.</p>
+          <label class="slider">Homology arm length <output for="arm-size"></output>
+            <input id="arm-size" type="range" min="50" max="1000" step="50" value="300">
+          </label>
+          <small id="arm-size-note"></small>
+        </article>
+      </div>
+      <article class="card library grid pad">
+        <div>
+          <h3>How many words?</h3>
+          <p>A <b>library</b> is a list of possible strings, called <b>variants</b>. Each letter has four choices, or two bits. A sequence is a word; its complement is the matching word.</p>
+          <div class="equation">4<sup>6</sup> = 4,096 = 2<sup>12</sup></div>
+          <p>Draw independently from <i>N</i> equally likely words. Expect <i>N</i> draws for one particular word. To collect them all takes about <i>N</i> ln <i>N</i> draws (the leading coupon-collector estimate).</p>
+          <label class="slider">Word length <output for="word-length"></output>
+            <input id="word-length" type="range" min="5" max="12" value="6">
+          </label>
+          <p id="library-summary" aria-live="polite"></p>
+        </div>
+        <div>
+          <table class="math-table">
+            <thead><tr><th>Letters</th><th>Words (4ⁿ)</th><th>Bits</th><th>Draws for all ≈</th></tr></thead>
+            <tbody id="words-body"></tbody>
+          </table>
+          <small>One more letter quadruples the library. These are counts, not a list of DNA designs.</small>
+        </div>
+      </article>
+    </section>
+
+    <section class="wrap chapter" id="loop" aria-labelledby="loop-title">
+      <div class="section-title">
+        <h2 id="loop-title"><span>03</span>The e2e loop</h2>
+        <p>Follow an idea from design to evidence and back. Select a stage to inspect the handoff.</p>
+      </div>
+      <div class="card grid loop-card">
+        <div class="cycle" role="group" aria-label="End-to-end stages">
+          <button aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#list"/></svg>1. Design</button>
+          <button aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#ring"/></svg>2. Make</button>
+          <button aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#cell"/></svg>3. Engineer</button>
+          <button aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#target"/></svg>4. Test</button>
+          <button aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#plot"/></svg>5. Learn</button>
+          <button aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#loop-icon"/></svg>6. Redesign</button>
+        </div>
+        <div class="pad" id="handoff" aria-live="polite"></div>
+      </div>
+
+      <article class="card simulator">
+        <div class="spread sim-heading">
+          <h3>Simulate a library</h3>
+          <span class="tag">Illustrative numbers only</span>
+        </div>
+        <div class="grid sim-grid">
+          <div class="knobs">
+            <label class="slider">Library size <output for="lib"></output>
+              <input id="lib" type="range" min="0" max="20" value="12" aria-describedby="log-hint">
+            </label>
+            <small id="log-hint">Log scale: each step doubles the count.</small>
+            <label class="slider">Homology arm <output for="arm"></output>
+              <input id="arm" type="range" min="50" max="1000" step="50" value="300">
+            </label>
+            <label class="slider">Donor amount <output for="donor"></output>
+              <input id="donor" type="range" min="1" max="10" value="5">
+            </label>
+            <small>Arm and donor settings label different mock batches. They change the random sample, not the expected edit rate.</small>
+            <label class="slider">Edit efficiency <output for="edit"></output>
+              <input id="edit" type="range" min="0" max="100" step="1" value="50">
+            </label>
+            <label class="slider">Receptor expression <output for="expression"></output>
+              <input id="expression" type="range" min="0" max="100" value="75">
+            </label>
+            <label class="slider">Target peptide density <output for="density"></output>
+              <input id="density" type="range" min="0" max="100" value="60">
+            </label>
+            <label class="slider">Effector : target ratio <output for="ratio"></output>
+              <input id="ratio" type="range" min="0" max="10" step=".5" value="4">
+            </label>
+            <label class="slider">Replicates <output for="reps"></output>
+              <input id="reps" type="range" min="2" max="30" value="8">
+            </label>
+          </div>
+          <div class="sim-output">
+            <div class="seed-row">
+              <label for="seed">Random seed</label>
+              <input id="seed" type="number" min="0" max="999999" step="1" value="428" aria-describedby="seed-error">
+              <button id="reseed" class="button compact"><svg class="icon" aria-hidden="true"><use href="#loop-icon"/></svg>Reseed</button>
+            </div>
+            <p id="seed-error" class="error" role="alert"></p>
+            <div class="stats" id="results" aria-live="polite"></div>
+            <div class="spread chart-header">
+              <h4>Recognition / killing proxy</h4>
+              <div class="plot-key"><span>Reference</span><span>Replicate range</span></div>
+            </div>
+            <svg id="curve" role="img" viewBox="0 0 532 282"></svg>
+            <small>The proxy is a made-up response to contact, not measured killing. The shaded band and ranges show minimum to maximum across the mock repeats, not confidence intervals.</small>
+          </div>
+        </div>
+        <details class="fold">
+          <summary>Assumptions &amp; formulas</summary>
+          <ul>
+            <li><b>Library.</b> At slider position k, there are N = 2<sup>k</sup> independent entries. This is separate from the word calculator.</li>
+            <li><b>Edited fraction.</b> The expectation e is just the chosen edit efficiency divided by 100. There is no biological prediction from arm length, donor amount or DNA letters.</li>
+            <li><b>Contact.</b> Multiply e by the expression fraction among edited cells and by relative density divided by 100. Multiply by the effector-to-target ratio x to get a toy contact count c. The response is 1 − exp(−c), the chance of at least one contact in a Poisson cartoon.</li>
+            <li><b>Library hit.</b> Imagine each entry independently gets a winning ticket with probability 1/4,096, an invented number borrowed from the six-letter example. A hit also needs the response. Per-entry chance p = response / 4,096. Chance of one or more hits = 1 − (1 − p)<sup>N</sup>.</li>
+            <li><b>Spread.</b> In each repeat, add a uniform random offset up to ±60% of the distance from e to the nearer boundary (0 or 1). Multiply contact count using that new e by a second, independent uniform draw from 0.75 to 1.25. Recalculate both probabilities. Reference values omit this jitter.</li>
+            <li><b>Replay.</b> Start the same pseudorandom stream for the same seed + 1,000,000 × (arm length / 50) + 32,000,000 × donor units. The last two terms only distinguish batches. No scientific models or experimental data are used.</li>
+          </ul>
+        </details>
+      </article>
+    </section>
+
+    <section class="wrap chapter" id="experiment" aria-labelledby="experiment-title">
+      <div class="section-title">
+        <h2 id="experiment-title"><span>04</span>Design the experiment, validate the claim</h2>
+      </div>
+      <div class="hypothesis">
+        <div class="eyebrow">Hypothesis</div>
+        <p>If a circular template gives T cells the intended receptor, they will respond more to cells displaying the matching peptide–MHC than to cells without it.</p>
+      </div>
+      <div class="grid evidence">
+        <article class="card pad">
+          <h3>What changes?</h3>
+          <table>
+            <thead><tr><th>Variable</th><th>Example</th></tr></thead>
+            <tbody>
+              <tr><th>Independent</th><td>Receptor identity and whether the target is present.</td></tr>
+              <tr><th>Dependent</th><td>DNA change, receptor display and target-specific response.</td></tr>
+              <tr><th>Controlled</th><td>Cell background, environment and measurement definitions.</td></tr>
+            </tbody>
+          </table>
+          <h4>Readouts tell different stories</h4>
+          <p>Knock-in % counts cells with the intended insertion. Viability asks how many survive. Expression asks whether they display the receptor. Specific killing compares target loss with background loss.</p>
+          <p>Integration and off-target checks ask where the change landed and whether anything else changed. Expression alone cannot answer either question.</p>
+        </article>
+        <article class="card pad">
+          <h3>What else could explain it?</h3>
+          <table>
+            <thead><tr><th>Control</th><th>Helps rule out</th></tr></thead>
+            <tbody>
+              <tr><th>No donor</th><td>Background changes mistaken for copying the template.</td></tr>
+              <tr><th>Non-matching homology arms</th><td>Insertion unrelated to matching flanks.</td></tr>
+              <tr><th>Irrelevant receptor</th><td>A response from just having any new receptor.</td></tr>
+              <tr><th>Target-negative cells</th><td>Killing that does not require the target.</td></tr>
+              <tr><th>Reporter donor</th><td>General failure to record a DNA change, as distinct from failure of receptor function.</td></tr>
+              <tr><th>Unedited T cells</th><td>Activity that the cells had from the start.</td></tr>
+            </tbody>
+          </table>
+        </article>
+      </div>
+      <div class="checks">
+        <div><h4>Protect the comparison</h4><p>Independent replicates reveal variation. Randomization separates groups from run order; blinding hides group labels from the scorer.</p></div>
+        <div><h4>Set acceptance gates</h4><p>Define adequate viability, verified integration, clean controls and a meaningful target-specific difference before seeing results.</p></div>
+        <div><h4>What would kill the idea?</h4><p>With the right receptor present and valid controls, equal responses with and without the target contradict specificity. Revisit the hypothesis; if controls fail, withhold judgment.</p></div>
+      </div>
+      <article class="card pad grid doe">
+        <div>
+          <h3>The cost of every combination</h3>
+          <p>A design of experiments (DoE) starts with factors, the things that vary, and levels, the choices for each one.</p>
+          <div class="selects">
+            <label>Factors<select id="factors"><option>2</option><option>3</option><option selected>4</option><option>5</option></select></label>
+            <label>Levels<select id="levels"><option>2</option><option selected>3</option></select></label>
+            <label>Replicates<select id="repeats"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+          </div>
+        </div>
+        <div class="doe-output">
+          <p id="run-count" aria-live="polite"></p>
+          <svg id="run-bars" viewBox="0 0 450 104" role="img"></svg>
+          <small>A fractional factorial here counts 1 / levels of the combinations. A smaller design can mix up effects. Combinatorial explosion is why we design instead of using brute force.</small>
+        </div>
+      </article>
+    </section>
+
+    <section class="wrap chapter" id="models" aria-labelledby="models-title">
+      <div class="section-title">
+        <h2 id="models-title"><span>05</span>Where the models plug in</h2>
+        <p>Design only. A confident structure is a hypothesis, not evidence of killing. Only measured readouts can validate the claim.</p>
+      </div>
+      <div class="card pad">
+        <div class="spread">
+          <h3>From a sketch to a measured label</h3>
+          <span class="gate-label"><svg class="icon" aria-hidden="true"><use href="#gate"/></svg>Human approval required</span>
+        </div>
+        <ol class="pipeline">
+          <li>Sequence design<span class="stamp">Not run in this demo</span></li>
+          <li>In-silico screen<span class="stamp">Not run in this demo</span></li>
+          <li>Structure &amp; binding prediction<span class="stamp">Not run in this demo</span></li>
+          <li>Rank candidates<span class="stamp">Not run in this demo</span></li>
+          <li><b>Approval gate</b>Synthesis (demo)</li>
+          <li>Wet test</li>
+          <li>Measured labels</li>
+          <li><b>Approval gate</b>Active-learning retrain<span class="stamp">Not run in this demo</span></li>
+        </ol>
+        <p class="fine">If approved, new observations could inform another design round. No candidate was made, tested or scored here.</p>
+        <table class="stack model-table">
+          <thead><tr><th>Proposed tool</th><th>Input</th><th>Possible output</th><th>Limit</th></tr></thead>
+          <tbody>
+            <tr>
+              <th>AlphaFold / AlphaFold-Multimer style<span class="stamp">Not run in this demo</span></th>
+              <td>TCR chains, peptide and MHC sequences</td>
+              <td>A possible 3D complex. pLDDT rates local confidence; PAE estimates error in relative placement.</td>
+              <td>A well-folded chain can still sit in the wrong place. Neither score proves binding or killing.</td>
+            </tr>
+            <tr>
+              <th>Peptide–MHC binding predictor<span class="stamp">Not run in this demo</span></th>
+              <td>Peptide and MHC type</td><td>Estimated binding or a relative rank</td><td>Does not establish cell-surface display or TCR recognition.</td>
+            </tr>
+            <tr>
+              <th>Protein language model<span class="stamp">Not run in this demo</span></th>
+              <td>Receptor sequence</td><td>How plausible the sequence looks among known proteins</td><td>Familiar patterns do not prove safety or function.</td>
+            </tr>
+            <tr>
+              <th>DNA off-target / guide model<span class="stamp">Not run in this demo</span></th>
+              <td>Guide and reference context</td><td>Flags for potential unintended matches</td><td>Cannot rule out changes in actual cells.</td>
+            </tr>
+            <tr>
+              <th>cssDNA construct design tool<span class="stamp">Not run in this demo</span></th>
+              <td>Abstract component map</td><td>Consistency checks on a proposed layout</td><td>Does not establish that the circle can be made or copied.</td>
+            </tr>
+            <tr>
+              <th>Uncertainty &amp; validation loop<span class="stamp">Not run in this demo</span></th>
+              <td>Predictions paired with measured outcomes</td><td>Errors on held-out examples and gaps in coverage</td><td>Biased observations can mislead the next round.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="wrap chapter" id="architecture" aria-labelledby="architecture-title">
+      <div class="section-title">
+        <h2 id="architecture-title"><span>06</span>Final architecture</h2>
+        <p>A proposed system, not a connected service. Keep predictions separate from observations and trace each result back to its design.</p>
+      </div>
+      <div class="card grid blueprint">
+        <div class="pad">
+          <h3>System map</h3>
+          <svg class="architecture" viewBox="0 0 530 308" role="img" aria-labelledby="map-title map-desc">
+            <title id="map-title">Data flow with two human review gates</title>
+            <desc id="map-desc">Computational design to models, human review, synthesis, wet loop, measurements, feedback store and another human review before redesign.</desc>
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0 0l10 5-10 5Z" fill="#6ccfc2"/>
+              </marker>
+            </defs>
+            <g stroke="#6ccfc2" stroke-width="2" fill="none" marker-end="url(#arrow)">
+              <path d="M208 40H323"/><path d="M425 69v54"/><path d="M324 155H209"/>
+              <path d="M106 184v55"/><path d="M208 270H323"/>
+              <path d="M525 270h3V3H4v37h3" stroke-dasharray="5 5"/>
+            </g>
+            <g stroke="#507080" fill="#203f54">
+              <rect x="7" y="12" width="201" height="57" rx="10"/><rect x="324" y="12" width="201" height="57" rx="10"/>
+              <rect x="324" y="126" width="201" height="58" rx="10"/><rect x="7" y="126" width="201" height="58" rx="10"/>
+              <rect x="7" y="241" width="201" height="57" rx="10"/><rect x="324" y="241" width="201" height="57" rx="10"/>
+            </g>
+            <g text-anchor="middle" fill="#f3f8f8" font-size="17" font-weight="bold">
+              <text x="107" y="46">Computational design</text>
+              <text x="425" y="37">Model layer</text><text x="425" y="56" font-size="12" fill="#ffcc72">NOT RUN IN THIS DEMO</text>
+              <text x="425" y="161">Synthesis interface</text><text x="107" y="161">Wet loop</text>
+              <text x="107" y="275">Measurement layer</text><text x="425" y="275">Data / feedback store</text>
+            </g>
+            <g fill="#ffd58d" font-size="15" font-weight="bold">
+              <path d="m425 85 12 12-12 12-12-12zM266 0l12 12-12 12-12-12z"/>
+              <text x="401" y="102" text-anchor="end">Human gate</text>
+              <text x="266" y="67" text-anchor="middle">Human gate</text>
+              <path d="M266 24v29" stroke="#ffd58d"/>
+            </g>
+          </svg>
+        </div>
+        <div class="records pad">
+          <h3>Data sketches</h3>
+          <div class="segments" role="group" aria-label="JSON example">
+            <button aria-pressed="true">Variant</button><button aria-pressed="false">Construct</button>
+            <button aria-pressed="false">Experiment</button><button aria-pressed="false">Readout</button>
+          </div>
+          <pre aria-live="polite"><code>{
+  "variant_id": "v-06",
+  "revision": 1,
+  "word_length": 6,
+  "origin": "mock"
+}</code></pre>
+          <pre hidden><code>{
+  "construct_id": "c-10",
+  "variant_id": "v-06",
+  "format": "circular_ssDNA",
+  "status": "mock"
+}</code></pre>
+          <pre hidden><code>{
+  "experiment_id": "e-42",
+  "construct_id": "c-10",
+  "group": "example",
+  "replicate": 2,
+  "status": "mock"
+}</code></pre>
+          <pre hidden><code>{
+  "readout_id": "r-03",
+  "experiment_id": "e-42",
+  "metric": "expression",
+  "value": null,
+  "unit": "percent",
+  "source": "mock"
+}</code></pre>
+          <small>Mock JSON only. A missing measurement is null, not zero.</small>
+        </div>
+      </div>
+
+      <div class="grid handoffs">
+        <article class="card pad">
+          <h3>Interfaces &amp; failure modes</h3>
+          <table>
+            <thead><tr><th>Handoff</th><th>Failure to catch</th></tr></thead>
+            <tbody>
+              <tr><th>Design → model</th><td>Wrong input revision. Pin each score to a versioned variant ID.</td></tr>
+              <tr><th>Review → synthesis</th><td>An unapproved record slips through. Require a signed decision tied to the construct ID.</td></tr>
+              <tr><th>Wet loop → measurement</th><td>A swapped label. Keep group and replicate linked to the experiment ID.</td></tr>
+              <tr><th>Store → redesign</th><td>A prediction gets counted as evidence. Audit units, missing values and origin before reuse.</td></tr>
+            </tbody>
+          </table>
+        </article>
+        <article class="card pad">
+          <h3>What scales with the library?</h3>
+          <p>Hold two imaginary budgets fixed: one million cells and ten million sequencing reads. Divide each evenly by the number of variants.</p>
+          <table class="math-table">
+            <thead><tr><th>Variants</th><th>Cells / variant</th><th>Reads / variant</th></tr></thead>
+            <tbody>
+              <tr><th>10³</th><td>1,000</td><td>10,000</td></tr>
+              <tr><th>10⁴</th><td>100</td><td>1,000</td></tr>
+              <tr><th>10⁵</th><td>10</td><td>100</td></tr>
+              <tr><th>10⁶</th><td>1</td><td>10</td></tr>
+            </tbody>
+          </table>
+          <small>These are averages, not requirements. Uneven sampling can leave gaps, and reads are not independent cells.</small>
+        </article>
+      </div>
+      <h3 class="roadmap-title">From demo to real evidence</h3>
+      <ol class="roadmap">
+        <li><b>Check the demo</b>Review the assumptions and reproduce the mock calculations.</li>
+        <li><b>Review the proposal</b>Have qualified teams assess the science, ethics, safety and data plan.</li>
+        <li><b>Seek measured evidence</b>Only approved research can replace mock records with controlled observations.</li>
+        <li><b>Validate independently</b>Check claims against new evidence and document failures before any expansion.</li>
+      </ol>
+    </section>
+  </main>
+
+  <footer id="sources">
+    <div class="wrap">
+      <div class="spread">
+        <h2>Sources &amp; honesty</h2>
+        <a href="#overview" class="back">Back to top <svg class="icon" aria-hidden="true"><use href="#up"/></svg></a>
+      </div>
+      <div class="grid">
+        <div>
+          <p><a href="https://www.globenewswire.com/news-release/2026/12/14/3420663/0/en/kano-therapeutics-partners-with-addgene-to-distribute-kanodna-constructs.html">Kano Therapeutics + Addgene, GlobeNewswire, 14 Dec 2026</a></p>
+          <p>The distribution announcement describes research-use-only cssDNA: a CAR donor for the TRAC site and a reporter donor. Higher knock-in and lower toxicity versus conventional double-stranded DNA are <strong>company claims</strong>, not results of this demo.</p>
+          <p>The TCR shown here recognizes peptide–MHC. It is not the CAR in the announcement. The closed-loop copying story is simplified; the exact fate of cssDNA in T cells is under investigation.</p>
+        </div>
+        <div>
+          <p><a href="https://www.genome.gov/genetics-glossary/Base-Pair">National Human Genome Research Institute: Base Pair</a></p>
+          <p><a href="https://cmgm-new.stanford.edu/biochem/biochem201/Handouts/synthesis.pdf">Stanford Biochemistry 201: Mechanisms of DNA Synthesis</a></p>
+          <p><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7097784/">TCR recognition: Why must T cells be cross-reactive?</a></p>
+          <p><a href="https://www.ebi.ac.uk/training/online/courses/alphafold/inputs-and-outputs/evaluating-alphafolds-predicted-structures-using-confidence-scores/">EMBL-EBI: Evaluating AlphaFold confidence</a></p>
+          <p>Original diagrams, not to scale unless marked. Only toy arithmetic and seeded examples run here; no scientific models, patient data or lab work.</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
