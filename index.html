@@ -231,7 +231,10 @@
         <p>DNA finds DNA by matching letters. A letter is a <b>base</b>; a string of them is a <b>strand</b>. Its partner string is the <b>complement</b>, computed by one rule: A ↔ T and G ↔ C.</p>
       </div>
       <p class="fine rule-guide">Two matching letters make a <b>base pair</b>. They stick through weak links called <b>hydrogen bonds</b> (H-bonds). The 5′ and 3′ labels mark opposite ends: the two strings run in opposite directions.</p>
-      <div id="predict-match"></div>
+      <div class="predict"><b>Predict first: at equal length, which sticks more strongly in this toy?</b>
+        <button class="button compact">GC-rich</button><button class="button compact">AT-rich</button>
+        <p aria-live="polite"></p>
+      </div>
       <div class="card pairing-card">
         <div class="sequence-controls">
           <div class="spread">
@@ -605,8 +608,8 @@
 
     <section class="wrap chapter" id="loop" aria-labelledby="loop-title">
       <div class="section-title">
-        <h2 id="loop-title"><span>03</span>The e2e loop</h2>
-        <p>Follow an idea from design to evidence and back. Select a stage to inspect the handoff.</p>
+        <h2 id="loop-title"><span>06</span>The end-to-end loop</h2>
+        <p>Select a stage to inspect its input and output. “Wet” means real lab work, shown as a placeholder only. The patch template is a donor. Readouts are values to check against assertions.</p>
       </div>
       <div class="card grid loop-card">
         <div class="cycle" role="group" aria-label="End-to-end stages">
@@ -623,7 +626,7 @@
       <article class="card simulator">
         <div class="spread sim-heading">
           <h3>Simulate a library</h3>
-          <span class="tag">Illustrative numbers only</span>
+          <span class="tag">Toy model · invented numbers</span>
         </div>
         <div class="grid sim-grid">
           <div class="knobs">
@@ -634,23 +637,23 @@
             <label class="slider">Homology arm <output for="arm"></output>
               <input id="arm" type="range" min="50" max="1000" step="50" value="300">
             </label>
-            <label class="slider">Donor amount <output for="donor"></output>
+            <label class="slider">Patch copies (donor amount, relative units) <output for="donor"></output>
               <input id="donor" type="range" min="1" max="10" value="5">
             </label>
             <small>Arm and donor settings label different mock batches. They change the random sample, not the expected edit rate.</small>
-            <label class="slider">Edit efficiency <output for="edit"></output>
+            <label class="slider">Success rate (edit efficiency) <output for="edit"></output>
               <input id="edit" type="range" min="0" max="100" step="1" value="50">
             </label>
-            <label class="slider">Receptor expression <output for="expression"></output>
+            <label class="slider">Sensors displayed (expression) <output for="expression"></output>
               <input id="expression" type="range" min="0" max="100" value="75">
             </label>
-            <label class="slider">Target peptide density <output for="density"></output>
+            <label class="slider">Badge density (badges per cancer cell, relative) <output for="density"></output>
               <input id="density" type="range" min="0" max="100" value="60">
             </label>
-            <label class="slider">Effector : target ratio <output for="ratio"></output>
+            <label class="slider">Attacker : target (E:T) <output for="ratio"></output>
               <input id="ratio" type="range" min="0" max="10" step=".5" value="4">
             </label>
-            <label class="slider">Replicates <output for="reps"></output>
+            <label class="slider">Repeated runs (replicates) <output for="reps"></output>
               <input id="reps" type="range" min="2" max="30" value="8">
             </label>
           </div>
@@ -670,23 +673,23 @@
             <small>The proxy is a made-up response to contact, not measured killing. The shaded band and ranges show minimum to maximum across the mock repeats, not confidence intervals.</small>
           </div>
         </div>
-        <details class="fold">
-          <summary>Assumptions &amp; formulas</summary>
+        <div class="fold">
+          <h4>Toy assumptions &amp; formulas</h4>
           <ul>
             <li><b>Library.</b> At slider position k, there are N = 2<sup>k</sup> independent entries. This is separate from the word calculator.</li>
             <li><b>Edited fraction.</b> The expectation e is just the chosen edit efficiency divided by 100. There is no biological prediction from arm length, donor amount or DNA letters.</li>
-            <li><b>Contact.</b> Multiply e by the expression fraction among edited cells and by relative density divided by 100. Multiply by the effector-to-target ratio x to get a toy contact count c. The response is 1 − exp(−c), the chance of at least one contact in a Poisson cartoon.</li>
+            <li><b>Contact.</b> Multiply e by the expression fraction among edited cells and by relative density divided by 100. Multiply by the attacker-to-target ratio x (the attacker T cell is the effector) to get a toy contact count c. The response is 1 − exp(−c), the chance of at least one contact in a Poisson cartoon.</li>
             <li><b>Library hit.</b> Imagine each entry independently gets a winning ticket with probability 1/4,096, an invented number borrowed from the six-letter example. A hit also needs the response. Per-entry chance p = response / 4,096. Chance of one or more hits = 1 − (1 − p)<sup>N</sup>.</li>
             <li><b>Spread.</b> In each repeat, add a uniform random offset up to ±60% of the distance from e to the nearer boundary (0 or 1). Multiply contact count using that new e by a second, independent uniform draw from 0.75 to 1.25. Recalculate both probabilities. Reference values omit this jitter.</li>
             <li><b>Replay.</b> Start the same pseudorandom stream for the same seed + 1,000,000 × (arm length / 50) + 32,000,000 × donor units. The last two terms only distinguish batches. No scientific models or experimental data are used.</li>
           </ul>
-        </details>
+        </div>
       </article>
     </section>
 
     <section class="wrap chapter" id="experiment" aria-labelledby="experiment-title">
       <div class="section-title">
-        <h2 id="experiment-title"><span>04</span>Design the experiment, validate the claim</h2>
+        <h2 id="experiment-title"><span>07</span>Experiment as a test suite</h2>
       </div>
       <div class="hypothesis">
         <div class="eyebrow">Hypothesis</div>
@@ -708,7 +711,7 @@
           <p>Integration and off-target checks ask where the change landed and whether anything else changed. Expression alone cannot answer either question.</p>
         </article>
         <article class="card pad">
-          <h3>What else could explain it?</h3>
+          <h3>Null tests · controls</h3>
           <table>
             <thead><tr><th>Control</th><th>Helps rule out</th></tr></thead>
             <tbody>
@@ -725,7 +728,7 @@
       <div class="checks">
         <div><h4>Protect the comparison</h4><p>Independent replicates reveal variation. Randomization separates groups from run order; blinding hides group labels from the scorer.</p></div>
         <div><h4>Set acceptance gates</h4><p>Define adequate viability, verified integration, clean controls and a meaningful target-specific difference before seeing results.</p></div>
-        <div><h4>What would kill the idea?</h4><p>With the right receptor present and valid controls, equal responses with and without the target contradict specificity. Revisit the hypothesis; if controls fail, withhold judgment.</p></div>
+        <div><h4>Failing test · falsification</h4><p>With the right receptor present and valid controls, equal responses with and without the target contradict specificity. Revisit the hypothesis; if controls fail, withhold judgment.</p></div>
       </div>
       <article class="card pad grid doe">
         <div>
@@ -747,7 +750,7 @@
 
     <section class="wrap chapter" id="models" aria-labelledby="models-title">
       <div class="section-title">
-        <h2 id="models-title"><span>05</span>Where the models plug in</h2>
+        <h2 id="models-title"><span>08</span>Where the models plug in</h2>
         <p>Design only. A confident structure is a hypothesis, not evidence of killing. Only measured readouts can validate the claim.</p>
       </div>
       <div class="card pad">
@@ -760,9 +763,9 @@
           <li>In-silico screen<span class="stamp">Not run in this demo</span></li>
           <li>Structure &amp; binding prediction<span class="stamp">Not run in this demo</span></li>
           <li>Rank candidates<span class="stamp">Not run in this demo</span></li>
-          <li><b>Approval gate</b>Synthesis (demo)</li>
-          <li>Wet test</li>
-          <li>Measured labels</li>
+          <li><b>Approval gate</b>Synthesis (demo) — not run</li>
+          <li>Wet test — not run</li>
+          <li>Measured labels — none, mock only</li>
           <li><b>Approval gate</b>Active-learning retrain<span class="stamp">Not run in this demo</span></li>
         </ol>
         <p class="fine">If approved, new observations could inform another design round. No candidate was made, tested or scored here.</p>
@@ -802,7 +805,7 @@
 
     <section class="wrap chapter" id="architecture" aria-labelledby="architecture-title">
       <div class="section-title">
-        <h2 id="architecture-title"><span>06</span>Final architecture</h2>
+        <h2 id="architecture-title"><span>09</span>Final architecture</h2>
         <p>A proposed system, not a connected service. Keep predictions separate from observations and trace each result back to its design.</p>
       </div>
       <div class="card grid blueprint">
@@ -917,6 +920,23 @@
 
   <footer id="sources">
     <div class="wrap">
+      <div id="glossary">
+        <h2>Glossary · CS translation</h2>
+        <p>Numbers point to the chapter introducing each group.</p>
+        <table>
+          <thead><tr><th>Chapter</th><th>Biology</th><th>CS picture</th></tr></thead>
+          <tbody>
+            <tr><th>Primer</th><td>Cell, membrane, DNA, protein, receptor</td><td>Process, boundary, string, folded machine, sensor</td></tr>
+            <tr><th>01</th><td>Base, strand, complement, base pair, hydrogen bonds</td><td>Letter, string, matching function, matched letters, weak links</td></tr>
+            <tr><th>02</th><td>Genome, chromosome, flanks, cssDNA, homology arms, gene</td><td>Codebase, file, context lines, circular patch, anchors, module</td></tr>
+            <tr><th>03</th><td>T cell, cancer cell, CRISPR, HDR</td><td>Patrol process, runaway process, targeted edit tool, patch application</td></tr>
+            <tr><th>04</th><td>MHC I, peptide, TCR α/β, variable tips, constant stalks, CD3</td><td>Holder, badge fragment, two-part matcher, matching ends, supports, event handler</td></tr>
+            <tr><th>05</th><td>Helix, amino acid, ribosome, virus, construct, library</td><td>Twisted ladder, protein letter, builder, host-dependent copier, patch object, list of variants</td></tr>
+            <tr><th>08–09</th><td>AlphaFold, pLDDT, PAE, binding, in-silico, wet lab, CAR, TRAC, dsDNA</td><td>Structure guesser, per-part confidence, relative-placement error, sticking, in-computer, real bench work, synthetic sensor, DNA address, two-strand DNA</td></tr>
+            <tr><th>06–07</th><td>Donor, knock-in, expression, E:T, replicates, controls, readouts</td><td>Template, inserted code, sensor display, attacker:target, repeats, null tests, assertion values</td></tr>
+          </tbody>
+        </table>
+      </div>
       <div class="spread">
         <h2>Sources &amp; honesty</h2>
         <a href="#overview" class="back">Back to top <svg class="icon" aria-hidden="true"><use href="#up"/></svg></a>
@@ -924,7 +944,7 @@
       <div class="grid">
         <div>
           <p><a href="https://www.globenewswire.com/news-release/2026/12/14/3420663/0/en/kano-therapeutics-partners-with-addgene-to-distribute-kanodna-constructs.html">Kano Therapeutics + Addgene, GlobeNewswire, 14 Dec 2026</a></p>
-          <p>The distribution announcement describes research-use-only cssDNA: a CAR donor for the TRAC site and a reporter donor. Higher knock-in and lower toxicity versus conventional double-stranded DNA are <strong>company claims</strong>, not results of this demo.</p>
+          <p>The announcement describes research-use-only cssDNA: a patch for an engineered sensor (CAR = chimeric antigen receptor, a synthetic sensor) at a DNA address (TRAC, the gene locus for the TCR alpha constant part), plus a patch with a detectable output (reporter donor). Higher knock-in and lower toxicity (harm to cells) versus conventional double-stranded DNA (two-strand DNA, dsDNA) are <strong>company claims</strong>, not results of this demo.</p>
           <p>The TCR shown here recognizes peptide–MHC. It is not the CAR in the announcement. The closed-loop copying story is simplified; the exact fate of cssDNA in T cells is under investigation.</p>
         </div>
         <div>

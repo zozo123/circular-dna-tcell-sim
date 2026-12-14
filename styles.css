@@ -514,3 +514,121 @@ footer a { font-weight: 600; }
   .records pre { font-size: 15px; }
   .roadmap { grid-template-columns: 1fr 1fr; gap: 18px; }
 }
+
+/* CS-first primer and anchor debugger */
+nav { gap: clamp(14px, 1.72vw, 26px); }
+h1 { font-size: clamp(56px, 6.3vw, 86px); margin-block: 12px 16px; }
+.hero-figure { align-self: center; }
+.primer { margin: 22px 0 25px; }
+.primer .eyebrow { gap: 8px; }
+.primer dl { font-size: 15px; gap: 6px 15px; margin-top: 10px; }
+.primer dt { color: var(--deep); }
+.primer code { font-size: 14px; }
+.rule-guide { margin: -12px 0 20px; max-width: 90ch; }
+.pairs { margin: 16px 0 10px; gap: 8px; }
+.pair { font-size: 13px; padding: 5px 7px; }
+.pair .base { font-size: 15px; width: 23px; height: 23px; }
+.patch-view { border-radius: 12px; background: #f3f7f5; padding: 18px; margin: 22px 0 12px; }
+.patch-row { display: grid; align-items: center; text-align: center; grid-template-columns: 1fr 22% 1fr; }
+.patch-row input, .patch-row.mono { font-size: 19px; font-weight: bold; letter-spacing: .14em; text-align: center; }
+.patch-row input { width: 100%; padding: 8px 0; }
+.patch-row b { color: var(--amber); font-size: 14px; }
+.patch-row .cut { font-size: 15px; color: var(--coral); }
+.patch-view .eyebrow { margin-bottom: 12px; }
+.patch-labels { font-size: 13px; margin-top: 5px; }
+#lights { color: var(--teal); margin: 2px 0 8px; }
+#lights i { font-style: normal; display: inline-block; width: 1ch; margin-right: .14em; }
+#lights .miss { color: var(--coral); }
+#patch-result, #event { background: var(--mint); color: var(--deep); font-weight: 600; padding: 14px; border-radius: 10px; margin: 14px 0; }
+#patch-result code { display: block; font-size: 15px; margin-top: 6px; }
+#patch-result.failed, #event.failed { background: #ffede6; color: var(--coral); }
+.frames { align-items: center; gap: 5%; margin-top: 22px; }
+.frames .transport { padding: 0; }
+.frames .stage-art { margin-top: 0; }
+.narration small, #restore { margin-top: 15px; }
+[hidden] { display: none !important; }
+.sensor-defs { margin-bottom: 18px; }
+.sensor-grid { grid-template-columns: .9fr 1.1fr; }
+.wrong #peptide { transform: translateY(-18px); opacity: .33; }
+.predict { margin: 18px 0; padding: 15px 20px; border-radius: 12px; background: #e7f2ef; font-size: 15px; }
+.predict .button { margin-left: 8px; }
+.predict p:not(:empty) { margin-top: 8px; }
+.fold h4 { padding: 18px var(--pad); }
+@media (max-width: 1020px) {
+  nav { gap: 11px; }
+  .sources-link::before { display: none; }
+  .sensor-grid, .frames { grid-template-columns: 1fr; gap: 20px; }
+}
+@media (max-width: 760px) {
+  :root { --pad: 18px; --gap: 16px; }
+  .wrap { width: min(92%, 590px); }
+  .hero, .grid, .pairing-card, .homology, .checks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 17px; }
+  .hero { padding-top: 26px; gap: 26px; }
+  h1 { font-size: clamp(49px, 13.5vw, 74px); }
+  .primer dl { font-size: 14px; gap: 8px 10px; }
+  .notice { align-items: flex-start; padding: 14px; gap: 9px; }
+  .notice p { font-size: 13px; }
+  .hero-actions .button { font-size: 13px; padding: 10px; }
+  .chapter { padding: 34px 0; }
+  .section-title h2 { gap: 11px; font-size: 28px; }
+  .section-title h2 span { font-size: 13px; padding: 8px; }
+  .section-title p, p, dl { font-size: 15px; }
+  .pairing-card, .sim-grid, .loop-card, .blueprint { gap: 0; }
+  .pairing-card .sequence-controls { border-right: 0; border-bottom: 1px solid var(--line); }
+  .pairing-output, .sequence-controls { padding: 16px; }
+  .column .base { font-size: 16px; height: 32px; }
+  .ends { line-height: 64px; height: 96px; }
+  .stats { font-size: 12px; }
+  .stats > div { padding: 0 6px; }
+  .stats strong, #results strong { font-size: 22px; }
+  .homology { display: block; }
+  .drawing { margin: 14px auto; }
+  .patch-row.mono, .patch-row input { font-size: 15px; letter-spacing: .06em; }
+  .patch-view { padding: 12px 5px; }
+  .patch-labels, .patch-row b { font-size: 12px; }
+  .transport { gap: 5px; flex-wrap: wrap; }
+  #step-buttons { order: -1; flex-basis: 100%; justify-content: center; }
+  #step-buttons button { width: 12%; }
+  #playback { margin-right: auto; }
+  .predict .button { margin: 6px 8px 0 0; }
+  .predict b { display: block; }
+  .ladder th:last-child { width: 28%; }
+  table { font-size: 13px; overflow-wrap: anywhere; }
+  thead th { font-size: 10px; }
+  th, td, .math-table td, .math-table th { padding: 10px 4px; }
+  .math-table { font-size: 12px; }
+  .cycle { gap: 24px; padding: 15px 10px; }
+  .cycle button { font-size: 12px; }
+  .cycle button::after { right: -21px; }
+  .cycle button:nth-child(3)::after { top: calc(100% + 8px); }
+  .cycle button:nth-child(4)::after, .cycle button:nth-child(5)::after { left: -21px; }
+  .cycle button:nth-child(6)::after { top: -18px; }
+  .knobs { display: block; }
+  .knobs .slider { margin-top: 12px; }
+  .seed-row { flex-wrap: wrap; gap: 6px; }
+  #seed { width: 95px; }
+  #results { padding: 10px 7px; }
+  #results small { font-size: 11px; }
+  .plot-key { font-size: 12px; }
+  #curve { font-size: 17px; }
+  .hypothesis p { font-size: 21px; }
+  .pipeline { display: flex; flex-direction: column; gap: 22px; }
+  .pipeline li:nth-child(n)::after { top: calc(100% + 7px); left: calc(50% - 8px); transform: rotate(90deg); }
+  .stack, .stack tbody, .stack tr, .stack td, .stack th:first-child { display: block; width: 100%; }
+  .stack thead { display: none; }
+  .stack tr { padding: 10px 0; }
+  .stack td, .stack th { padding: 5px 0; }
+  .stack td::before { font-weight: bold; }
+  .stack td:nth-child(2)::before { content: "Input: "; }
+  .stack td:nth-child(3)::before { content: "Output: "; }
+  .stack td:nth-child(4)::before { content: "Limit: "; }
+  .segments { flex-wrap: wrap; }
+  .records button { padding: 7px; font-size: 12px; }
+  .roadmap { grid-template-columns: 1fr; }
+  .expand { width: 27px; height: 27px; top: 3px; right: 3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+#glossary { margin-bottom: 36px; }

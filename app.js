@@ -575,3 +575,11 @@ choices(".records button", index => {
   $$(".records pre").forEach((pre, i) => { pre.hidden = i !== index; });
 });
 highlightSection();
+
+$$(".predict button").forEach((button, index) => {
+  button.addEventListener("click", () => {
+    $(".predict p").textContent = (index ? "Try GC-rich. " : "Right. ") +
+      "G–C has three links versus two for A–T. Can you explain why the score rises?";
+    presets[index + 1].click();
+  });
+});
