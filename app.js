@@ -34,7 +34,7 @@ function choices(selector, change) {
 // A compact menu replaces the row of links at narrow widths.
 const menu = $(".menu-button");
 const links = $$("#sections a");
-const destinations = links.map(link => $(link.hash));
+const destinations = links.map(link => $(link.hash)).filter(Boolean);
 
 function setMenu(open) {
   menu.setAttribute("aria-expanded", open);
